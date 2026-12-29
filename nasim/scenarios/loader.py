@@ -547,12 +547,17 @@ class ScenarioLoader:
             formatted_address = eval(address)
             os_cfg, srv_cfg, proc_cfg = self._construct_host_config(h_cfg)
             value = self._get_host_value(formatted_address, h_cfg)
+            # convert (subnet, host) string to tuple
+            firewall = {
+                eval(src): denied
+                for src, denied in h_cfg[u.HOST_FIREWALL].items()
+            }
             hosts[formatted_address] = Host(
                 address=formatted_address,
                 os=os_cfg,
                 services=srv_cfg,
                 processes=proc_cfg,
-                firewall=h_cfg[u.HOST_FIREWALL],
+                firewall=firewall,
                 value=value
             )
         self.hosts = hosts

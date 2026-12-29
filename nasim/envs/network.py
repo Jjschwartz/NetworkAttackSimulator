@@ -189,9 +189,17 @@ class Network:
         given host and service, based on current set of compromised hosts on
         network.
         """
+        # Public hosts are reached from the internet, not from other
+        # uncompromised hosts on the same public subnet. Same-subnet
+        # checks would otherwise skip firewall (0, dest).
+        if self.subnet_public(host_addr[0]) and \
+           self.subnet_traffic_permitted(
+                INTERNET, host_addr[0], service
+           ):
+            return True
+
         for src_addr in self.address_space:
-            if not state.host_compromised(src_addr) and \
-               not self.subnet_public(src_addr[0]):
+            if not state.host_compromised(src_addr):
                 continue
             if not self.subnet_traffic_permitted(
                     src_addr[0], host_addr[0], service

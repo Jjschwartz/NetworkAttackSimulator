@@ -92,9 +92,38 @@ class Network:
 
         t_host = state.get_host(action.target)
         next_host_state, action_obs = t_host.perform_action(action)
+        if action.is_service_scan() and action_obs.success:
+            action_obs.services = self._filter_scanned_services(
+                next_state, action.target, action_obs.services
+            )
         next_state.update_host(action.target, next_host_state)
         self._update(next_state, action, action_obs)
         return next_state, action_obs
+
+    def _filter_scanned_services(self, state, host_addr, services):
+        """Drop services firewalls would not let the attacker reach.
+
+        Parameters
+        ----------
+        state : State
+            state after the scan
+        host_addr : (int, int)
+            scanned host
+        services : dict
+            services reported by the host
+
+        Returns
+        -------
+        dict
+            same keys, with unreachable services set to 0
+        """
+        visible = {}
+        for service, present in services.items():
+            if present and self.traffic_permitted(state, host_addr, service):
+                visible[service] = present
+            else:
+                visible[service] = present * 0
+        return visible
 
     def _perform_subnet_scan(self, next_state, action):
         if not next_state.host_compromised(action.target):

@@ -196,6 +196,11 @@ class State:
         else:
             raise NotImplementedError(f"Action {action} not implemented")
         target_obs = t_host.observe(**obs_kwargs)
+        if action.is_service_scan():
+            # Match the filtered scan, not the true host vector.
+            for service, present in action_result.services.items():
+                srv_num = t_host.service_idx_map[service]
+                target_obs[t_host._get_service_idx(srv_num)] = present
         obs.update_from_host(t_idx, target_obs)
         return obs
 
